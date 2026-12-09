@@ -1,0 +1,7 @@
+config BR2_PACKAGE_RELOGIO
+	bool "relogio"
+	depends on BR2_PACKAGE_XORG7
+	select BR2_PACKAGE_XLIB_LIBX11
+	select BR2_PACKAGE_CAIRO
+	help
+	  Relógio da Estação: alarmes (serviço despertador), cronômetro, temporizador e lembretes do Calendário.
