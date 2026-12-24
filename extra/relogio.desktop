@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Relógio
+Comment=Alarmes (tocam com o app fechado), cronômetro com voltas e temporizador. Avisa os compromissos do Calendário.
+Name[en]=Clock
+Comment[en]=Alarms (they ring with the app closed), stopwatch with laps and timer. Reminds you of Calendar appointments.
+X-Categoria=Utilitários
+Exec=unico 'relogio' relogio

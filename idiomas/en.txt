@@ -1,0 +1,80 @@
+# relogio — catálogo "en" (texto em português<TAB>tradução). scripts/idioma.py extrair/verificar.
+Dom	Sun
+Seg	Mon
+Ter	Tue
+Qua	Wed
+Qui	Thu
+Sex	Fri
+Sáb	Sat
+Uma vez	Once
+Todos os dias	Every day
+Seg a Sex	Mon to Fri
+Fim de semana	Weekend
+Alarmes	Alarms
+Cronômetro	Stopwatch
+Temporizador	Timer
+Ajustes	Settings
+Despertar e lembrar, mesmo com o app fechado	Wake up and remind, even with the app closed
+Marque tempos e voltas	Time things and laps
+Contagem regressiva com aviso	Countdown with alert
+Soneca, volume e lembretes do Calendário	Snooze, volume and Calendar reminders
+em menos de 1 min	in less than 1 min
+em %ld min	in %ld min
+em %ld h %02ld min	in %ld h %02ld min
+Não consegui gravar os alarmes.	Could not save the alarms.
+hoje	today
++ Novo alarme	+ New alarm
+Calendário · aviso %d min antes	Calendar · alert %d min before
+Calendário · lembretes desligados (Ajustes)	Calendar · reminders off (Settings)
+Calendário	Calendar
+Nenhum alarme.	No alarms.
+Toque em "+ Novo alarme".	Tap "+ New alarm".
+%s · desligado	%s · off
+hora	hour
+minuto	minute
+−1 min	−1 min
++1 min	+1 min
+Excluir	Delete
+Iniciar	Start
+Volta	Lap
+Pausar	Pause
+Zerar	Reset
+Continuar	Resume
+VOLTAS	LAPS
+Volta %d	Lap %d
+min	min
+%d min	%d min
+pausado	paused
+restante	remaining
+ALARME	ALARM
+Testar o som	Test the sound
+toca o alarme uma vez	plays the alarm once
+Tocar	Play
+CALENDÁRIO	CALENDAR
+Lembrete dos compromissos	Appointment reminder
+compromissos com hora	appointments with a time
+instale o Calendário na Loja	install Calendar from the Store
+Relógio	Clock
+Alarme excluído.	Alarm deleted.
+Alarme salvo: toca %s.	Alarm saved: rings %s.
+Limite de %d alarmes.	Limit of %d alarms.
+Toca %s.	Rings %s.
+Lembrete do Calendário	Calendar reminder
+O tempo acabou	Time is up
+Alarme	Alarm
+Parar	Stop
+Abrir Calendário	Open Calendar
+Lembrete	Reminder
+%s (não atendido)	%s (missed)
+em %ld dia	in %ld day
+em %ld dias	in %ld days
+Nenhum compromisso com hora pela frente	No upcoming appointments with a time
+Editar alarme	Edit alarm
+Novo alarme	New alarm
+Soneca	Snooze
+quanto tempo até tocar de novo	how long until it rings again
+Volume mínimo	Minimum volume
+o alarme sobe o volume até aqui	the alarm raises the volume up to here
+%d min antes	%d min before
+desligado	off
+Soneca %d min	Snooze %d min

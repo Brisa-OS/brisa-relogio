@@ -7,7 +7,7 @@
  * Temporizador: /tmp/relogio-timer      "epoch_fim<TAB>segundos_totais"   (pausado: "P<TAB>restantes<TAB>totais")
  * Próximo alarme (publicado pelo despertador para o lançador): /tmp/proximo-alarme "epoch<TAB>HH:MM<TAB>rótulo"
  * Configurações (estacao.conf): relogio_soneca (min, 10), relogio_lembrete (min antes dos compromissos do
- * Calendário, 10; 0 = desligado), relogio_volume (% mínimo ao tocar, 70).
+ * Calendário, 10; 0 = desligado), relogio_volume_toque (% enquanto o alarme toca, 100; 23/12: chave nova, a antiga relogio_volume=70 fica ignorada).
  */
 #ifndef RELOGIO_COMUM_H
 #define RELOGIO_COMUM_H
@@ -30,7 +30,9 @@ typedef struct { int id, h, m, dias, ativo; char rot[64]; } Alarme;
 
 static __attribute__((unused)) const char *rel_arq(const char *nome) {
     static char p[2][128]; static int k; k ^= 1;
-    if (access("/mnt/sd/lost+found", F_OK) == 0) snprintf(p[k], sizeof p[k], "/mnt/sd/%s", nome);
+    const char *td = getenv("RELOGIO_DIR");   /* teste (22/12): outra pasta, sem tocar nos alarmes de verdade */
+    if (td && *td) snprintf(p[k], sizeof p[k], "%s/%s", td, nome);
+    else if (access("/mnt/sd/lost+found", F_OK) == 0) snprintf(p[k], sizeof p[k], "/mnt/sd/%s", nome);
     else { const char *h = getenv("HOME"); snprintf(p[k], sizeof p[k], "%s/.estacao/%s", h ? h : "/root", nome); }
     return p[k];
 }
@@ -67,14 +69,19 @@ static __attribute__((unused)) time_t prox_alarme(const Alarme *a, time_t depois
     return 0;
 }
 /* "Seg a Sex", "Todos os dias", "Fim de semana", "Uma vez", ou "Seg, Qua, Sex" */
+/* textos traduzíveis (15/12): o relogio inclui o idioma.h antes deste arquivo; o despertador não (fica em português) */
+#ifndef _
+#define _(s) (s)
+#define N_(s) (s)
+#endif
 static __attribute__((unused)) void dias_txt(int dias, char *o, size_t n) {
-    static const char *c[] = {"Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"};
-    if (!dias) { snprintf(o, n, "Uma vez"); return; }
-    if (dias == 127) { snprintf(o, n, "Todos os dias"); return; }
-    if (dias == 62) { snprintf(o, n, "Seg a Sex"); return; }
-    if (dias == 65) { snprintf(o, n, "Fim de semana"); return; }
+    static const char *c[] = {N_("Dom"), N_("Seg"), N_("Ter"), N_("Qua"), N_("Qui"), N_("Sex"), N_("Sáb")};
+    if (!dias) { snprintf(o, n, "%s", _("Uma vez")); return; }
+    if (dias == 127) { snprintf(o, n, "%s", _("Todos os dias")); return; }
+    if (dias == 62) { snprintf(o, n, "%s", _("Seg a Sex")); return; }
+    if (dias == 65) { snprintf(o, n, "%s", _("Fim de semana")); return; }
     o[0] = 0;
-    for (int i = 0; i < 7; i++) if (dias & (1 << i)) { if (o[0]) strncat(o, ", ", n - strlen(o) - 1); strncat(o, c[i], n - strlen(o) - 1); }
+    for (int i = 0; i < 7; i++) if (dias & (1 << i)) { if (o[0]) strncat(o, ", ", n - strlen(o) - 1); strncat(o, _(c[i]), n - strlen(o) - 1); }
 }
 /* avisa o despertador (recalcula agora) */
 static __attribute__((unused)) void avisa_despertador(void) {

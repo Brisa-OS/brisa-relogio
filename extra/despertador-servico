@@ -1,0 +1,7 @@
+#!/bin/sh
+# Serviço do despertador (alarmes, soneca, temporizador e lembretes do Calendário), 23/12/2026: o Relógio virou parte do
+# sistema e o .xinitrc roda /usr/lib/estacao/servicos/* no começo da sessão, em TODAS as interfaces (antes só o lançador
+# da Completa o subia). O despertador é instância única (flock) e fica no fundo.
+command -v despertador > /dev/null 2>&1 || exit 0
+despertador < /dev/null > /dev/null 2>&1 &
+exit 0
