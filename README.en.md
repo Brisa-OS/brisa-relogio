@@ -2,11 +2,17 @@
 
 # Brisa Relógio
 
+<p align="center"><img src="docs/tela.png" width="80%" alt="Screenshot on the tablet"></p>
+
 Alarms (with the despertador service), stopwatch and timer.
 
 Part of **[Brisa OS](https://github.com/Brisa-OS/brisa-os)**, a lightweight, touch-first Linux system for the Ainol
 Novo 7 tablet (Allwinner A13). Development happens in `brisa-os`; this repository is a copy synced on every
 release, for those who want to study or reuse just this program. The interface is in Brazilian Portuguese and English.
+
+## How to use
+
+Tabs **Alarms**, **Stopwatch** and **Timer**. Alarms ring even with the app closed (the `despertador` service), and Calendar events show at the top
 
 ## Hardware
 
