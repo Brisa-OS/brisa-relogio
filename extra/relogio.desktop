@@ -6,3 +6,6 @@ Name[en]=Clock
 Comment[en]=Alarms (they ring with the app closed), stopwatch with laps and timer. Reminds you of Calendar appointments.
 X-Categoria=Utilitários
 Exec=unico 'relogio' relogio
+X-Cortina=1
+X-Cortina-Nome=Relógio
+X-Cortina-Nome[en]=Clock

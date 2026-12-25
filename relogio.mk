@@ -25,5 +25,7 @@ define RELOGIO_INSTALL_TARGET_CMDS
 	for f in $(BR2_EXTERNAL_AINOL_PATH)/package/relogio/idiomas/*.txt; do \
 		$(INSTALL) -D -m 0644 $$f $(TARGET_DIR)/usr/share/estacao/idiomas/$$(basename $$f .txt)/relogio.txt || exit 1; \
 	done
+	# ícone de cortina (24/12, docs/36 §10.3; gerado por scripts/icones-cortina.py)
+	$(INSTALL) -D -m 0644 $(BR2_EXTERNAL_AINOL_PATH)/package/relogio/extra/cortina/relogio.png $(TARGET_DIR)/usr/share/estacao/cortina/relogio.png
 endef
 $(eval $(generic-package))

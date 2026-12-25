@@ -33,7 +33,7 @@
 #include "idioma.h"
 #include "relogio-comum.h"
 
-#define ESQ 200
+#define ESQ (W < 600 ? 72 : 200)   /* F6: retrato = coluna só com ícones (antes 200 px deixavam 244 para o conteúdo) */
 #define CAT_H 44
 #define CRON "/tmp/relogio-cron"
 static Display *d; static Window win; static int W = 800, H = 414, scr;
@@ -51,7 +51,9 @@ static long long agora_ms(void) { struct timeval t; gettimeofday(&t, NULL); retu
 static int tem_cal(void) { return access("/usr/bin/calendario", X_OK) == 0; }
 
 /* ---------- layout em cartões (igual às Configurações 2.0) ---------- */
-#define LH 58
+/* F6: linhas crescem com o texto acima de 100% */
+static double fk(void) { return EST_FONTE > 1 ? EST_FONTE : 1; }
+#define LH (58 * fk())
 static double Y, G0, FIM; static int GI;
 static double X0(void) { return ESQ + 18; }
 static double CW(void) { return W - ESQ - 36; }
@@ -60,10 +62,13 @@ static void cabecalho(const char *botao, int id_botao) {
     est_cor(cr, ABA_COR[aba], 1); est_ret(cr, X0(), Y + 10, 42, 42, 12); cairo_fill(cr);
     est_glifo(cr, ABA_ICO[aba], X0() + 21, Y + 31, 24, "#ffffff", 1);
     double tw = botao ? CW() - 200 : CW() - 60;
-    est_cor(cr, T.texto, 1); est_texto(cr, _(ABAS[aba]), X0() + 56, Y + 29, 19, 1, 0, tw);
-    est_cor(cr, T.texto2, 1); est_texto(cr, _(ABA_DESC[aba]), X0() + 56, Y + 48, 12, 0, 0, tw);
-    if (botao) { double bx = XD() + 14 - 136; est_pilula(cr, bx, Y + 13, 136, 38, botao, T.ok, 0, 13.5); zona(bx - 4, Y + 6, 144, 52, id_botao); }
-    Y += 68;
+    double bw = CW() < 460 ? 112 : 136;
+    if (botao) tw = CW() - 56 - bw - 8;
+    double k = fk();
+    est_cor(cr, T.texto, 1); est_texto(cr, _(ABAS[aba]), X0() + 56, Y + 29 * k, 19, 1, 0, tw);
+    est_cor(cr, T.texto2, 1); est_texto(cr, _(ABA_DESC[aba]), X0() + 56, Y + 48 * k, 12, 0, 0, tw);
+    if (botao) { double bx = XD() + 14 - bw; est_pilula(cr, bx, Y + 13, bw, 38, botao, T.ok, 0, 13.5); zona(bx - 4, Y + 6, bw + 8, 52, id_botao); }
+    Y += 68 * k;
 }
 static void grupo(const char *t, int n, double lh) {
     if (t) { est_cor(cr, T.texto2, 1); est_texto(cr, t, X0() + 6, Y + 14, 11.5, 1, 0, CW()); Y += 22; }
@@ -73,8 +78,9 @@ static double linha(const char *t, const char *sub, double lh) {
     double ry = G0 + GI * lh;
     if (GI > 0) { est_cor(cr, T.texto2, 0.18); cairo_rectangle(cr, X0() + 16, ry, CW() - 32, 1); cairo_fill(cr); }
     GI++;
-    if (t) { est_cor(cr, T.texto, 1); est_texto(cr, t, X0() + 18, ry + (sub ? 25 : lh / 2 + 5), 14.5, 1, 0, CW() - 250);
-             if (sub) { est_cor(cr, T.texto2, 1); est_texto(cr, sub, X0() + 18, ry + 44, 11.5, 0, 0, CW() - 250); } }
+    double k = fk();
+    if (t) { est_cor(cr, T.texto, 1); est_texto(cr, t, X0() + 18, ry + (sub ? 25 * k : lh / 2 + 5 * k), 14.5, 1, 0, CW() - 250);
+             if (sub) { est_cor(cr, T.texto2, 1); est_texto(cr, sub, X0() + 18, ry + 44 * k, 11.5, 0, 0, CW() - 250); } }
     return ry;
 }
 static void passo(double cx, double cy, int mais, int id) {   /* botão redondo − / + */
@@ -84,6 +90,7 @@ static void passo(double cx, double cy, int mais, int id) {   /* botão redondo 
     cairo_stroke(cr); zona(cx - 25, cy - 25, 50, 50, id);
 }
 static void controle(double ry, const char *val, int id_menos, int id_mais, double sw) {
+    if (sw > CW() - 150) sw = CW() - 150;   /* F6: retrato estreito */
     double x = XD() - sw, cy = ry + LH / 2;
     est_cor(cr, T.escuro ? "#0e151d" : "#e6eef6", 1); est_ret(cr, x, cy - 19, sw, 38, 19); cairo_fill(cr);
     passo(x + 19, cy, 0, id_menos); passo(XD() - 19, cy, 1, id_mais);
@@ -132,26 +139,26 @@ static void aba_alarmes(void) {
     int lem = conf_le_int("relogio_lembrete", 10);
     if (tem_cal()) {
         char pc[160]; int tem = prox_compromisso(pc, sizeof pc);
-        est_cartao(cr, X0(), Y, CW(), 58, 0);
+        est_cartao(cr, X0(), Y, CW(), 58 * fk(), 0);
         est_cor(cr, "#d94f4f", 1); est_ret(cr, X0() + 14, Y + 13, 32, 32, 9); cairo_fill(cr);
         est_glifo(cr, "calendario", X0() + 30, Y + 30, 20, "#ffffff", 1);
-        est_cor(cr, T.texto, 1); est_texto(cr, tem ? pc : _("Nenhum compromisso com hora pela frente"), X0() + 58, Y + 25, 13.5, 1, 0, CW() - 200);
+        est_cor(cr, T.texto, 1); est_texto(cr, tem ? pc : _("Nenhum compromisso com hora pela frente"), X0() + 58, Y + 25 * fk(), 13.5, 1, 0, CW() - 200);
         char s[80]; if (lem > 0) snprintf(s, sizeof s, _("Calendário · aviso %d min antes"), lem); else snprintf(s, sizeof s, _("Calendário · lembretes desligados (Ajustes)"));
-        est_cor(cr, T.texto2, 1); est_texto(cr, s, X0() + 58, Y + 44, 11.5, 0, 0, CW() - 200);
+        est_cor(cr, T.texto2, 1); est_texto(cr, s, X0() + 58, Y + 44 * fk(), 11.5, 0, 0, CW() - 200);
         double bx = XD() - 118; est_pilula(cr, bx, Y + 11, 118, 36, _("Calendário"), "#d94f4f", 1, 13); zona(bx - 4, Y + 4, 126, 50, 11);
-        Y += 72;
+        Y += 72 + 58 * (fk() - 1);
     }
     if (!nal) {
         double cx = X0() + CW() / 2, cy = Y + 70;
         est_cor(cr, T.texto2, 0.18); cairo_arc(cr, cx, cy, 34, 0, 2 * M_PI); cairo_fill(cr);
         est_glifo(cr, "sino", cx, cy, 32, T.texto2, 0.9);
-        est_cor(cr, T.texto, 1); est_texto(cr, _("Nenhum alarme."), cx, cy + 62, 14, 1, 1, 0);
-        est_cor(cr, T.texto2, 1); est_texto(cr, _("Toque em \"+ Novo alarme\"."), cx, cy + 84, 12, 0, 1, 0);
+        est_cor(cr, T.texto, 1); est_texto(cr, _("Nenhum alarme."), cx, cy + 62, 14, 1, 1, CW() - 20);
+        est_cor(cr, T.texto2, 1); est_texto_caixa(cr, _("Toque em \"+ Novo alarme\"."), X0() + 10, cy + 84 - 12 * EST_FONTE * 0.95, CW() - 20, 12, 0, 2, 1);
         Y = cy + 100; if (Y > FIM) FIM = Y; return;
     }
     time_t agora = time(NULL);
     for (int i = 0; i < nal; i++) {
-        Alarme *a = &al[i]; double ch = 76;
+        Alarme *a = &al[i]; double ch = 76 * fk();
         est_cartao(cr, X0(), Y, CW(), ch, 0);
         char t[16]; snprintf(t, sizeof t, "%02d:%02d", a->h, a->m);
         est_cor(cr, T.texto, a->ativo ? 1 : 0.4); double tw = est_texto(cr, t, X0() + 18, Y + 49, 32, 1, 0, 0);
@@ -172,7 +179,9 @@ static void abre_form(int idx) {
 }
 static void desenha_form(void) {
     est_cor(cr, "#000000", 0.5); cairo_paint(cr); zonas_limpa();
-    double fx = 30, fw = W - 60, fy = 8, fh = 322;
+    if (est_tlog_ok) est_tlog(cr, "⧉camada", 0, 0, 0, 0, 0, 0, 0);   /* texto-apps: o formulário cobre a aba */
+    int rt = W < 600;   /* F6: retrato = −1/+1 min e os atalhos dos dias em fileiras próprias */
+    double fx = rt ? 12 : 30, fw = W - 2 * fx, fy = 8, fh = 322 + (rt ? 92 : 0);
     est_cartao(cr, fx, fy, fw, fh, 0);
     est_cor(cr, T.texto, 1); est_texto(cr, f_idx >= 0 ? _("Editar alarme") : _("Novo alarme"), fx + 20, fy + 30, 16, 1, 0, 0);
     /* nome (no alto: o teclado virtual fica embaixo) */
@@ -184,26 +193,34 @@ static void desenha_form(void) {
     est_cor(cr, T.texto, 1); est_texto(cr, t, cx, cy + 17, 50, 1, 1, 0);
     est_cor(cr, T.texto2, 1); est_texto(cr, _("hora"), cx - 170, cy - 26, 11, 1, 1, 0); est_texto(cr, _("minuto"), cx + 170, cy - 26, 11, 1, 1, 0);
     passo(cx - 200, cy, 0, 30); passo(cx - 140, cy, 1, 31); passo(cx + 140, cy, 0, 32); passo(cx + 200, cy, 1, 33);
-    est_pilula(cr, cx + 236, cy - 32, 76, 28, _("−1 min"), T.destaque, 1, 11.5); zona(cx + 232, cy - 36, 84, 34, 34);
-    est_pilula(cr, cx + 236, cy + 4, 76, 28, _("+1 min"), T.destaque, 1, 11.5); zona(cx + 232, cy + 2, 84, 34, 35);
-    est_cor(cr, T.texto2, 1); est_texto(cr, "−/+ 1 h", cx - 170, cy + 36, 10.5, 0, 1, 0); est_texto(cr, "−/+ 5 min", cx + 170, cy + 36, 10.5, 0, 1, 0);
+    if (rt) {
+        est_pilula(cr, cx - 92, cy + 52, 84, 36, _("−1 min"), T.destaque, 1, 11.5); zona(cx - 96, cy + 48, 92, 44, 34);
+        est_pilula(cr, cx + 8, cy + 52, 84, 36, _("+1 min"), T.destaque, 1, 11.5); zona(cx + 4, cy + 48, 92, 44, 35);
+    } else {
+        est_pilula(cr, cx + 236, cy - 32, 76, 28, _("−1 min"), T.destaque, 1, 11.5); zona(cx + 232, cy - 36, 84, 34, 34);
+        est_pilula(cr, cx + 236, cy + 4, 76, 28, _("+1 min"), T.destaque, 1, 11.5); zona(cx + 232, cy + 2, 84, 34, 35);
+    }
+    est_cor(cr, T.texto2, 1); est_texto(cr, "−/+ 1 h", cx - 170, cy + 36, 10.5, 0, 1, 100); est_texto(cr, "−/+ 5 min", cx + 170, cy + 36, 10.5, 0, 1, 100);
     /* dias */
     static const char *L_PT[] = {"D", "S", "T", "Q", "Q", "S", "S"}, *L_EN[] = {"S", "M", "T", "W", "T", "F", "S"};
     const char **L = strcmp(idioma_atual(), "en") ? L_PT : L_EN;   /* iniciais repetidas: não dá para traduzir pela chave */
-    double dy = fy + 206;
+    double dy = fy + 206 + (rt ? 46 : 0);
     for (int i = 0; i < 7; i++) {
         double x = fx + 38 + i * 46; int on = f_dias & (1 << i);
         est_cor(cr, on ? T.destaque : T.texto2, on ? 1 : 0.15); cairo_arc(cr, x, dy, 19, 0, 2 * M_PI); cairo_fill(cr);
         est_cor(cr, on ? "#ffffff" : T.texto, 1); est_texto(cr, L[i], x, dy + 5, 13, 1, 1, 0); zona(x - 23, dy - 24, 46, 48, 40 + i);
     }
     const char *chip[] = {_("Seg a Sex"), _("Todos"), _("Uma vez")}; int cv[] = {62, 127, 0};
-    for (int i = 0; i < 3; i++) { double x = fx + 370 + i * 112; est_pilula(cr, x, dy - 17, 102, 34, chip[i], "#5b7894", f_dias != cv[i], 12); zona(x - 4, dy - 24, 110, 48, 47 + i); }
-    char dt[64]; dias_txt(f_dias, dt, sizeof dt); est_cor(cr, T.texto2, 1); est_texto(cr, dt, fx + 20, dy + 38, 11.5, 0, 0, fw - 40);
+    double cw3 = rt ? (fw - 40 - 16) / 3 : 102, cx3 = rt ? fx + 20 : fx + 370, cy3 = rt ? dy + 46 : dy;
+    for (int i = 0; i < 3; i++) { double x = cx3 + i * (cw3 + (rt ? 8 : 10)); est_pilula(cr, x, cy3 - 17, cw3, 34, chip[i], "#5b7894", f_dias != cv[i], 12); zona(x - 4, cy3 - 24, cw3 + 8, 48, 47 + i); }
+    char dt[64]; dias_txt(f_dias, dt, sizeof dt); est_cor(cr, T.texto2, 1); est_texto(cr, dt, fx + 20, cy3 + 38, 11.5, 0, 0, fw - 40);
     /* botões */
     double by = fy + fh - 56;
-    if (f_idx >= 0) { est_pilula(cr, fx + 20, by, 130, 42, _("Excluir"), T.perigo, 1, 14); zona(fx + 16, by - 4, 138, 50, 50); }
-    est_pilula(cr, fx + fw - 330, by, 140, 42, _("Cancelar"), "#8a9bb0", 1, 14); zona(fx + fw - 334, by - 4, 148, 50, 51);
-    est_pilula(cr, fx + fw - 170, by, 150, 42, _("Salvar"), T.ok, 0, 14); zona(fx + fw - 174, by - 4, 158, 50, 52);
+    double be = 130, bc = 140, bs = 150, xc = fx + fw - 330, xs = fx + fw - 170;
+    if (rt) { be = bc = bs = (fw - 40 - 24) / 3; xs = fx + fw - 20 - bs; xc = f_idx >= 0 ? xs - 12 - bc : xs - 12 - bc; }   /* retrato: o Excluir encostava no Cancelar */
+    if (f_idx >= 0) { est_pilula(cr, fx + 20, by, be, 42, _("Excluir"), T.perigo, 1, 14); zona(fx + 16, by - 4, be + 8, 50, 50); }
+    est_pilula(cr, xc, by, bc, 42, _("Cancelar"), T.texto2, 1, 14); zona(xc - 4, by - 4, bc + 8, 50, 51);
+    est_pilula(cr, xs, by, bs, 42, _("Salvar"), T.ok, 0, 14); zona(xs - 4, by - 4, bs + 8, 50, 52);
 }
 
 /* ---------- Cronômetro ---------- */
@@ -229,15 +246,18 @@ static void aba_cronometro(void) {
     cabecalho(NULL, 0);
     est_cartao(cr, X0(), Y, CW(), 112, 0);
     char t[32]; fmt_ms(cron_total(), t, sizeof t);
+    EST_TEXTO_RESPONSIVO = 0;   /* número grande: só encolhe (nada de "…") */
     est_cor(cr, c_est == 2 ? "#e0a32e" : T.texto, 1); est_texto(cr, t, X0() + CW() / 2, Y + 76, 58, 1, 1, CW() - 30);
+    EST_TEXTO_RESPONSIVO = 1;
     Y += 126;
     if (c_est == 0) { const char *r[] = {_("Iniciar")}, *c[] = {T.ok}; int ct[] = {0}, id[] = {60}; botoes(1, r, c, ct, id); }
     else if (c_est == 1) { const char *r[] = {_("Volta"), _("Pausar")}, *c[] = {T.destaque, "#e0a32e"}; int ct[] = {1, 0}, id[] = {61, 60}; botoes(2, r, c, ct, id); }
     else { const char *r[] = {_("Zerar"), _("Continuar")}, *c[] = {T.perigo, T.ok}; int ct[] = {1, 0}, id[] = {62, 60}; botoes(2, r, c, ct, id); }
     if (nvoltas) {
-        grupo(_("VOLTAS"), nvoltas, 40);
+        double vl = 40 * fk();
+        grupo(_("VOLTAS"), nvoltas, vl);
         for (int k = nvoltas - 1; k >= 0; k--) {
-            double ry = linha(NULL, NULL, 40); char a[32], b[32], n_[24];
+            double ry = linha(NULL, NULL, vl) + (vl - 40) / 2; char a[32], b[32], n_[24];
             fmt_ms(c_volta[k] - (k ? c_volta[k - 1] : 0), a, sizeof a); fmt_ms(c_volta[k], b, sizeof b); snprintf(n_, sizeof n_, _("Volta %d"), k + 1);
             est_cor(cr, T.texto2, 1); est_texto(cr, n_, X0() + 18, ry + 25, 13, 0, 0, 0);
             est_cor(cr, T.texto, 1); est_texto(cr, a, X0() + CW() / 2, ry + 25, 14, 1, 1, 0);
@@ -265,16 +285,19 @@ static void aba_timer(void) {
     cabecalho(NULL, 0);
     int dur = conf_le_int("relogio_timer", 300); char t[32];
     if (!t_est) {
-        est_cartao(cr, X0(), Y, CW(), 112, 0);
+        /* F6: com pouco espaço entre os − + (retrato ou fonte grande), o número sobe e os − + descem para uma fileira */
         fmt_seg(dur, t, sizeof t); double cx = X0() + CW() / 2, cy = Y + 56;
-        est_cor(cr, T.texto, 1); est_texto(cr, t, cx, cy + 20, 54, 1, 1, 0);
-        est_cor(cr, T.texto2, 1); est_texto(cr, _("min"), X0() + 64, Y + 22, 11, 1, 1, 0); est_texto(cr, strcmp(idioma_atual(), "en") ? "seg" : "sec", XD() - 50, Y + 22, 11, 1, 1, 0);
-        passo(X0() + 40, cy + 6, 0, 70); passo(X0() + 88, cy + 6, 1, 71); passo(XD() - 74, cy + 6, 0, 72); passo(XD() - 26, cy + 6, 1, 73);
-        Y += 124;
-        static const int pre[] = {1, 3, 5, 10, 15, 30}; double gap = 8, bw = (CW() - gap * 5) / 6;
-        for (int i = 0; i < 6; i++) { char r[12]; snprintf(r, sizeof r, _("%d min"), pre[i]); double x = X0() + i * (bw + gap);
-            est_pilula(cr, x, Y, bw, 36, r, "#8b5cf6", dur != pre[i] * 60, 12.5); zona(x, Y - 6, bw, 48, 74 + i); }
-        Y += 50;
+        int emp = est_mede(cr, t, 54, 1) > CW() - 2 * 112 - 10;
+        est_cartao(cr, X0(), Y, CW(), emp ? 112 + 56 * fk() : 112, 0);
+        double ny = emp ? Y + 62 * fk() + 8 : cy + 20, py = emp ? ny + 30 * fk() + 14 : cy + 6, ly = emp ? py - 26 : Y + 22;
+        est_cor(cr, T.texto, 1); est_texto(cr, t, cx, ny, 54, 1, 1, 0);
+        est_cor(cr, T.texto2, 1); est_texto(cr, _("min"), X0() + 64, ly, 11, 1, 1, 0); est_texto(cr, strcmp(idioma_atual(), "en") ? "seg" : "sec", XD() - 50, ly, 11, 1, 1, 0);
+        passo(X0() + 40, py, 0, 70); passo(X0() + 88, py, 1, 71); passo(XD() - 74, py, 0, 72); passo(XD() - 26, py, 1, 73);
+        Y += emp ? 124 + 56 * fk() : 124;
+        static const int pre[] = {1, 3, 5, 10, 15, 30}; int npl = CW() < 460 ? 3 : 6; double gap = 8, bw = (CW() - gap * (npl - 1)) / npl;
+        for (int i = 0; i < 6; i++) { char r[12]; snprintf(r, sizeof r, _("%d min"), pre[i]); double x = X0() + (i % npl) * (bw + gap), yy = Y + (i / npl) * 46;
+            est_pilula(cr, x, yy, bw, 36, r, "#8b5cf6", dur != pre[i] * 60, 12.5); zona(x, yy - 6, bw, 48, 74 + i); }
+        Y += 50 + (npl == 3 ? 46 : 0);
         const char *r[] = {_("Iniciar")}, *c[] = {T.ok}; int ct[] = {0}, id[] = {80}; botoes(1, r, c, ct, id);
         return;
     }
@@ -326,12 +349,12 @@ static void desenha(void) {
     est_cor(cr, "#000000", T.escuro ? 0.3 : 0.06); cairo_rectangle(cr, ESQ, 0, 3, H); cairo_fill(cr);
     for (int i = 0; i < NABAS; i++) {
         double cy = 8 + i * CAT_H; int cont = i == 0 ? nal : -1;
-        est_item_lateral(cr, 8, cy, ESQ - 16, CAT_H - 6, i == aba, ABA_ICO[i], ABA_COR[i], _(ABAS[i]), cont, 0);
+        est_item_lateral(cr, 8, cy, ESQ - 16, CAT_H - 6, i == aba, ABA_ICO[i], ABA_COR[i], W < 600 ? "" : _(ABAS[i]), cont, 0);
         zona(0, cy, ESQ, CAT_H - 4, 1000 + i);
     }
     /* relógio pequeno no pé da coluna */
     { time_t t = time(NULL); struct tm tm; localtime_r(&t, &tm); char s[16]; strftime(s, sizeof s, "%H:%M", &tm);
-      est_cor(cr, T.texto, 0.85); est_texto(cr, s, ESQ / 2.0, H - 22, 26, 1, 1, 0); }
+      EST_TEXTO_RESPONSIVO = 0; est_cor(cr, T.texto, 0.85); est_texto(cr, s, ESQ / 2.0, H - 22, W < 600 ? 15 : 26, 1, 1, ESQ - 10); EST_TEXTO_RESPONSIVO = 1; }
     if (form) desenha_form();
     cairo_pop_group_to_source(cr); cairo_paint(cr); cairo_surface_flush(sup); if (d) XFlush(d);
 }
@@ -568,10 +591,11 @@ static void desenha_toque(void) {
     cairo_save(cr); cairo_translate(cr, cx, cy); cairo_rotate(cr, sin(tq_fase * 1.3) * 0.25);
     est_glifo(cr, lem ? "calendario" : tim ? "ampulheta" : "sino", 0, 0, 46, "#ffffff", 1); cairo_restore(cr);
     time_t t = time(NULL); struct tm tm; localtime_r(&t, &tm); char s[16]; strftime(s, sizeof s, "%H:%M", &tm);
-    est_cor(cr, T.texto, 1); est_texto(cr, lem ? tq_hora : s, cx, 214, 56, 1, 1, 0);
+    double k = fk(), yh = 214 + 18 * (k - 1), y2 = yh + 30 * k, y3 = y2 + 32 * k;   /* F6: as linhas descem com o texto */
+    est_cor(cr, T.texto, 1); est_texto(cr, lem ? tq_hora : s, cx, yh, 56, 1, 1, 0);
     char l2[160]; snprintf(l2, sizeof l2, "%s", lem ? _("Lembrete do Calendário") : tim ? _("O tempo acabou") : _("Alarme"));
-    est_cor(cr, cor, 1); est_texto(cr, l2, cx, 244, 14, 1, 1, W - 40);
-    est_cor(cr, T.texto, 1); est_texto(cr, tq_rot, cx, 276, 20, 1, 1, W - 60);
+    est_cor(cr, cor, 1); est_texto(cr, l2, cx, y2, 14, 1, 1, W - 40);
+    est_cor(cr, T.texto, 1); est_texto_caixa(cr, tq_rot, 30, y3 - 20 * EST_FONTE * 0.95, W - 60, 20, 1, 2, 1);
     double by = H - 104, bw = (W - 80) / 2.0;
     if (!lem && !tim) {
         char r[32]; snprintf(r, sizeof r, _("Soneca %d min"), conf_le_int("relogio_soneca", 10));
@@ -585,7 +609,8 @@ static void desenha_toque(void) {
 }
 static int toque_main(const char *tipo, const char *rot, const char *hora) {
     tq_tipo = tipo; tq_rot = rot && rot[0] ? _(rot) : _("Alarme");   /* "Alarme"/"Temporizador" do despertador: traduzidos */ tq_hora = hora ? hora : "";
-    if (getenv("REL_PNG")) { tema_carrega(); sup = cairo_image_surface_create(CAIRO_FORMAT_RGB24, W, H); cr = cairo_create(sup); tq_fase = 3;
+    if (getenv("REL_PNG")) { tema_carrega(); if (getenv("REL_W")) W = atoi(getenv("REL_W")); if (getenv("REL_H")) H = atoi(getenv("REL_H"));
+        sup = cairo_image_surface_create(CAIRO_FORMAT_RGB24, W, H); cr = cairo_create(sup); tq_fase = 3;
         desenha_toque(); cairo_surface_write_to_png(sup, getenv("REL_PNG")); return 0; }
     if (!(d = XOpenDisplay(NULL))) return 1;
     tema_carrega(); signal(SIGCHLD, SIG_DFL);
@@ -640,11 +665,14 @@ static int toque_main(const char *tipo, const char *rot, const char *hora) {
 }
 
 int main(int argc, char **argv) {
+    EST_TEXTO_RESPONSIVO = 1;   /* F6 (24/12): rótulos com limite abreviam/"…" em vez de encolher (docs/36 §18) */
     tema_carrega(); idioma_inicia("relogio");   /* (só lê o estacao.conf; antes de qualquer texto) */
     if (argc >= 3 && !strcmp(argv[1], "--toque")) return toque_main(argv[2], argc > 3 ? argv[3] : "", argc > 4 ? argv[4] : "");
     carrega_alarmes(); cron_le(); timer_le();
     if (getenv("REL_PNG")) {   /* pré-visualização sem X */
         if (getenv("REL_TOQUE")) return toque_main(getenv("REL_TOQUE"), getenv("REL_ROT") ? getenv("REL_ROT") : "Trabalho", "14:30");
+        if (getenv("REL_W")) W = atoi(getenv("REL_W"));   /* F6: prévia em retrato */
+        if (getenv("REL_H")) H = atoi(getenv("REL_H"));
         tema_carrega(); aba = getenv("REL_ABA") ? atoi(getenv("REL_ABA")) : 0;
         if (getenv("REL_FORM")) abre_form(nal ? 0 : -1);
         sup = cairo_image_surface_create(CAIRO_FORMAT_RGB24, W, H); cr = cairo_create(sup); desenha();
